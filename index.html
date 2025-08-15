@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARG Taski - Earn Money</title>
+    <!-- Import Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --secondary-color: #a29bfe;
+            --accent-color: #fd79a8;
+            --dark-color: #2d3436;
+            --light-color: #f5f6fa;
+            --success-color: #00b894;
+            --warning-color: #fdcb6e;
+            --danger-color: #d63031;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--light-color);
+            color: var(--dark-color);
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: white;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        /* [Keep all your original CSS styles] */
+        /* ... All your existing CSS except admin styles ... */
+        
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .login-logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: var(--primary-color);
+        }
+        
+        .login-description {
+            margin-bottom: 30px;
+            color: var(--dark-color);
+        }
+        
+        .google-login-btn {
+            background-color: #4285F4;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        .google-login-btn i {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-logo">ARG Taski</div>
+        <div class="login-description">
+            Complete tasks and earn money with our referral system<br>
+            Login with Google to get started
+        </div>
+        <button class="google-login-btn" id="googleLoginBtn">
+            <i class="fab fa-google"></i> Sign in with Google
+        </button>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="container" id="appContainer" style="display: none;">
+        <header>
+            <div class="logo">ARG Taski</div>
+            <div class="balance" id="userBalance">Rs. 0</div>
+        </header>
+        
+        <!-- Offers Screen -->
+        <div class="screen active" id="offersScreen">
+            <h2 class="section-title">Available Offers</h2>
+            <div id="offersList"></div>
+        </div>
+        
+        <!-- In Progress Screen -->
+        <div class="screen" id="progressScreen">
+            <h2 class="section-title">In Progress</h2>
+            <div id="progressList"></div>
+        </div>
+        
+        <!-- Withdrawal Screen -->
+        <div class="screen" id="withdrawalScreen">
+            <h2 class="section-title">Withdraw Earnings</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalEarnings">Rs. 0</div>
+                    <div class="stat-label">Total Earnings</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="availableBalance">Rs. 0</div>
+                    <div class="stat-label">Available</div>
+                </div>
+            </div>
+            
+            <h3 class="section-title">Withdrawal Methods</h3>
+            <div class="withdrawal-method" onclick="selectWithdrawalMethod('easypaisa')">
+                <div class="method-icon"><i class="fas fa-mobile-alt"></i></div>
+                <div class="method-details">
+                    <div class="method-title">EasyPaisa</div>
+                    <div class="method-info">Minimum Rs. 200</div>
+                </div>
+                <i class="fas fa-chevron-right"></i>
+            </div>
+            
+            <div class="withdrawal-method" onclick="selectWithdrawalMethod('jazzcash')">
+                <div class="method-icon"><i class="fas fa-wallet"></i></div>
+                <div class="method-details">
+                    <div class="method-title">JazzCash</div>
+                    <div class="method-info">Minimum Rs. 200</div>
+                </div>
+                <i class="fas fa-chevron-right"></i>
+            </div>
+            
+            <div id="withdrawalHistory"></div>
+        </div>
+        
+        <!-- Profile Screen -->
+        <div class="screen" id="profileScreen">
+            <div class="profile-header">
+                <div class="profile-avatar" id="userAvatar">U</div>
+                <div class="profile-info">
+                    <h3 id="userName">User Name</h3>
+                    <p id="userEmail">user@example.com</p>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="completedTasks">0</div>
+                    <div class="stat-label">Tasks</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="referralEarnings">Rs. 0</div>
+                    <div class="stat-label">Referrals</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalWithdrawn">Rs. 0</div>
+                    <div class="stat-label">Withdrawn</div>
+                </div>
+            </div>
+            
+            <div class="menu-item" onclick="showReferralModal()">
+                <div><i class="fas fa-user-plus"></i> Refer Friends</div>
+                <i class="fas fa-chevron-right"></i>
+            </div>
+            
+            <div class="menu-item" onclick="logout()">
+                <div><i class="fas fa-sign-out-alt"></i> Logout</div>
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        
+        <nav>
+            <a href="#" class="nav-item active" onclick="showScreen('offersScreen')">
+                <i class="fas fa-tasks"></i> <span>Offers</span>
+            </a>
+            <a href="#" class="nav-item" onclick="showScreen('progressScreen')">
+                <i class="fas fa-spinner"></i> <span>Progress</span>
+            </a>
+            <a href="#" class="nav-item" onclick="showScreen('withdrawalScreen')">
+                <i class="fas fa-wallet"></i> <span>Withdraw</span>
+            </a>
+            <a href="#" class="nav-item" onclick="showScreen('profileScreen')">
+                <i class="fas fa-user"></i> <span>Profile</span>
+            </a>
+        </nav>
+    </div>
+    
+    <!-- Referral Modal -->
+    <div class="modal" id="referralModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Refer Friends & Earn</div>
+                <button class="close-modal" onclick="closeModal('referralModal')">&times;</button>
+            </div>
+            <p>Share your referral code with friends and earn rewards!</p>
+            <div class="referral-code" id="referralCode">ARG12345</div>
+            <button class="copy-btn" onclick="copyReferralCode()">
+                <i class="fas fa-copy"></i> Copy Code
+            </button>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div class="toast" id="toastNotification"></div>
+    
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID",
+            measurementId: "YOUR_MEASUREMENT_ID"
+        };
+        
+        // Initialize Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+        
+        // App state
+        let currentUser = null;
+        let userData = {};
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('googleLoginBtn').addEventListener('click', signInWithGoogle);
+            
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    currentUser = user;
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('appContainer').style.display = 'block';
+                    loadUserData(user.uid);
+                    updateProfileInfo();
+                } else {
+                    currentUser = null;
+                    document.getElementById('loginScreen').style.display = 'flex';
+                    document.getElementById('appContainer').style.display = 'none';
+                }
+            });
+        });
+        
+        function signInWithGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider)
+                .then(result => {
+                    if (result.additionalUserInfo.isNewUser) {
+                        createUserInDatabase(result.user);
+                        checkReferral();
+                    }
+                })
+                .catch(error => {
+                    showToast('Login failed: ' + error.message);
+                });
+        }
+        
+        function createUserInDatabase(user) {
+            const referralCode = 'ARG' + Math.random().toString(36).substr(2, 5).toUpperCase();
+            database.ref('users/' + user.uid).set({
+                name: user.displayName,
+                email: user.email,
+                balance: 0,
+                referralCode: referralCode,
+                referralEarnings: 0,
+                totalWithdrawn: 0,
+                completedTasks: 0,
+                joinDate: firebase.database.ServerValue.TIMESTAMP
+            });
+        }
+        
+        function loadUserData(userId) {
+            database.ref('users/' + userId).on('value', snapshot => {
+                if (snapshot.exists()) {
+                    userData = snapshot.val();
+                    updateUI();
+                }
+            });
+            
+            database.ref('offers').on('value', snapshot => {
+                const offers = snapshot.val() || {};
+                renderOffers(offers);
+            });
+        }
+        
+        function renderOffers(offers) {
+            let html = '';
+            for (const id in offers) {
+                const offer = offers[id];
+                html += `
+                    <div class="offer-card">
+                        <div class="offer-title">${offer.title}</div>
+                        <div class="offer-description">${offer.description}</div>
+                        <div class="offer-reward">Reward: Rs. ${offer.reward}</div>
+                        <button class="btn btn-primary" onclick="startTask('${id}')">Start Task</button>
+                    </div>
+                `;
+            }
+            document.getElementById('offersList').innerHTML = html;
+        }
+        
+        function updateUI() {
+            document.getElementById('userBalance').textContent = `Rs. ${userData.balance || 0}`;
+            document.getElementById('userName').textContent = userData.name || 'User';
+            document.getElementById('userEmail').textContent = userData.email || '';
+            document.getElementById('userAvatar').textContent = userData.name ? userData.name.charAt(0).toUpperCase() : 'U';
+            document.getElementById('referralCode').textContent = userData.referralCode || '';
+        }
+        
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+        
+        function logout() {
+            auth.signOut();
+        }
+    </script>
+</body>
+</html>
